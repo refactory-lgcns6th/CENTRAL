@@ -1,0 +1,72 @@
+# CENTRAL
+
+벤핏(Ven:Fit) **중앙 서버 앱** 레포. 벤핏이 직접 운영하는 중앙 서버에서 도는 코드를 모은다.
+중앙 서버는 공공 데이터와 업체 홈페이지에서 공급업체 정보를 모아 정리하고, 고객사(사내 설치형 벤핏)가 내려받을 수 있게 배포한다.
+
+인프라(AWS 자원)는 이 레포가 아니라 [INFRA-CENTRAL](https://github.com/refactory-lgcns6th/INFRA-CENTRAL)에 있다.
+이 레포는 그 위에서 도는 **내용물**(코드, 이미지, 테이블)을 맡는다.
+
+> 상태: README만 있음. 아래는 계획한 구성이다.
+
+## 하는 일
+
+| 일 | 내용 |
+|---|---|
+| 수집 | 공공 API·파일(공장등록, 근로복지공단, 국민연금, 국세청 상태조회 등)과 업체 홈페이지를 대상별 주기로 수집 |
+| 정리 | 사업자번호·국세청 확인, 휴폐업 제외, 중복 정리, 규칙 기반 품목·규격 추출 |
+| 용어집 | 업체 주생산품 문구로 품목 용어집(표준 품목 + 상하위 관계 + 규격축) 생성·갱신 |
+| 배포 묶음 | 변경분을 Parquet 묶음(스냅샷 + 변경분 + 폐기 통지)으로 만들고 서명 |
+| 배포 API | 고객사 키를 확인하고 짧게 유효한 다운로드 주소(S3 서명 URL)를 준다 |
+| 중앙 DB | 메타데이터 DB v3의 중앙 14개 테이블 스키마(마이그레이션) |
+
+## 계획한 폴더 구성
+
+```
+collector/     공공 API·파일·홈페이지 수집, 사업자번호·국세청 확인, 규칙 추출
+glossary/      품목 용어집 생성 도구
+bundle/        Parquet 배포 묶음 만들기 + 서명
+api/           배포 API (AWS Lambda)
+migrations/    중앙 DB 테이블 SQL (V1__..., V2__...)
+contracts/     고객사와 맞추는 약속: 미러 테이블 구조, 묶음 형식, 배포 API 명세 (버전 관리)
+Dockerfile     수집 배치 이미지 (명령: daily, migrate, glossary, bundle)
+```
+
+## 어떻게 돌아가나
+
+```
+EventBridge Scheduler (매일 03:00 KST)
+  → ECS Fargate: collector → glossary → bundle
+      → 중앙 PostgreSQL (14개 테이블)
+      → S3 raw (원문), S3 bundle (배포 묶음)
+
+사내 벤핏 미러링 작업 → 배포 API (고객사 키) → S3 서명 URL → 묶음 다운로드 → 사내 DB에 반영
+```
+
+- 이 레포의 CI가 이미지를 빌드해 ECR에 올리고, 배포 API 코드를 Lambda에 올린다.
+- 자원(ECR, Fargate 작업 정의, Lambda 함수, 스케줄, RDS, S3)은 INFRA-CENTRAL이 만든다.
+- 테이블 변경은 같은 이미지의 `migrate` 명령을 Fargate 작업으로 한 번 실행해 적용한다.
+
+## 데이터 원칙
+
+- **중앙에서는 LLM을 쓰지 않는다.** 사전·규칙으로만 추출한다. 같은 품목 판정, 견적, 협상처럼 LLM이 필요한 일은 고객사 안에서 한다.
+- **고객사 정보는 중앙으로 오지 않는다.** 요청 문장, 견적, 단가, 거래 이력은 받지 않는다.
+- **개인정보를 배포하지 않는다.** 대표자 이름, 전화번호, 이메일은 묶음에 넣지 않는다.
+- **재배포 조건을 지킨다.** 출처별 이용 조건상 재배포가 허용된 데이터만 묶음에 넣는다. 홈페이지 원문은 배포하지 않고 뽑은 사실과 출처 링크만 넣는다.
+- 서비스 대상 업체는 사업자번호가 있고 국세청 상태조회로 확인된 업체만이다.
+
+## 개발 규칙
+
+org 공통 규칙을 따른다.
+
+- 브랜치: `종류/이슈번호/내용` (예: `feat/21/collector-nts-status`)
+- PR 제목: `종류 : [영역] 내용` (예: `feat : [collector] 국세청 상태조회 추가`)
+- PR 본문은 org 템플릿 항목을 채우고 `Closes #이슈번호`를 적는다.
+- 비밀 값(API 키, DB 비밀번호)은 코드에 넣지 않는다. 실행 시 AWS Secrets Manager에서 받는다.
+
+## 관련 레포
+
+| 레포 | 관계 |
+|---|---|
+| [INFRA-CENTRAL](https://github.com/refactory-lgcns6th/INFRA-CENTRAL) | 이 앱이 도는 중앙 AWS 자원 |
+| [INFRA-CUSTOMER](https://github.com/refactory-lgcns6th/INFRA-CUSTOMER) | 묶음을 받아 쓰는 사내 설치형 인프라 |
+| [BE](https://github.com/refactory-lgcns6th/BE) | 사내 벤핏 백엔드 (미러링 작업이 `contracts/`를 따름) |
