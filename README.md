@@ -1,9 +1,9 @@
-# CENTRAL
+# venfit-central
 
 벤핏(Ven:Fit) **중앙 서버 앱** 레포. 벤핏이 직접 운영하는 중앙 서버에서 도는 코드를 모은다.
 중앙 서버는 공공 데이터와 업체 홈페이지에서 공급업체 정보를 모아 정리하고, 고객사(사내 설치형 벤핏)가 내려받을 수 있게 배포한다.
 
-인프라(AWS 자원)는 이 레포가 아니라 [INFRA-CENTRAL](https://github.com/refactory-lgcns6th/INFRA-CENTRAL)에 있다.
+인프라(AWS 자원)는 이 레포가 아니라 [venfit-infra-central](https://github.com/refactory-lgcns6th/venfit-infra-central)에 있다.
 이 레포는 그 위에서 도는 **내용물**(코드, 이미지, 테이블)을 맡는다.
 
 > 상태: README만 있음. 아래는 계획한 구성이다.
@@ -43,7 +43,7 @@ EventBridge Scheduler (매일 03:00 KST)
 ```
 
 - 이 레포의 CI가 이미지를 빌드해 ECR에 올리고, 배포 API 코드를 Lambda에 올린다.
-- 자원(ECR, Fargate 작업 정의, Lambda 함수, 스케줄, RDS, S3)은 INFRA-CENTRAL이 만든다.
+- 자원(ECR, Fargate 작업 정의, Lambda 함수, 스케줄, RDS, S3)은 venfit-infra-central이 만든다.
 - 테이블 변경은 같은 이미지의 `migrate` 명령을 Fargate 작업으로 한 번 실행해 적용한다.
 
 ## 데이터 원칙
@@ -67,6 +67,6 @@ org 공통 규칙을 따른다.
 
 | 레포 | 관계 |
 |---|---|
-| [INFRA-CENTRAL](https://github.com/refactory-lgcns6th/INFRA-CENTRAL) | 이 앱이 도는 중앙 AWS 자원 |
-| [INFRA-CUSTOMER](https://github.com/refactory-lgcns6th/INFRA-CUSTOMER) | 묶음을 받아 쓰는 사내 설치형 인프라 |
-| [BE](https://github.com/refactory-lgcns6th/BE) | 사내 벤핏 백엔드 (미러링 작업이 `contracts/`를 따름) |
+| [venfit-infra-central](https://github.com/refactory-lgcns6th/venfit-infra-central) | 이 앱이 도는 중앙 AWS 자원 |
+| [venfit-infra-customer](https://github.com/refactory-lgcns6th/venfit-infra-customer) | 묶음을 받아 쓰는 사내 설치형 인프라 |
+| [venfit-backend](https://github.com/refactory-lgcns6th/venfit-backend) | 사내 벤핏 백엔드 (미러링 작업이 `contracts/`를 따름) |
