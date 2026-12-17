@@ -1,7 +1,7 @@
 # 배포 묶음 목록(manifest) 형식 — 초안 v0
 
 > 상태: **초안.** 데이터 담당과 확정하기 전이다. 확정하면 `v1`로 올리고, 그 뒤로는 고객사 동기화 작업이 깨지지 않게만 바꾼다.
-> 바탕: INFRA-CENTRAL README "manifest 형식"의 필드(`version`, `created_at`, `files`, `deleted_count`, `key_id`, `signature`). 이 문서는 그 필드를 그대로 두고, 서명 범위와 확인 순서를 정한다.
+> 바탕: venfit-infra-central README "manifest 형식"의 필드(`version`, `created_at`, `files`, `deleted_count`, `key_id`, `signature`). 이 문서는 그 필드를 그대로 두고, 서명 범위와 확인 순서를 정한다.
 
 ## 누가 쓰고 누가 읽나
 
@@ -77,10 +77,10 @@
 
 ## 서명
 
-- 키: KMS 비대칭 키 `ECC_NIST_P256`, 알고리즘 `ECDSA_SHA_256`(INFRA-CENTRAL `kms.tf`). 수집 배치 역할만 `kms:Sign`을 할 수 있다.
+- 키: KMS 비대칭 키 `ECC_NIST_P256`, 알고리즘 `ECDSA_SHA_256`(venfit-infra-central `kms.tf`). 수집 배치 역할만 `kms:Sign`을 할 수 있다.
 - 만드는 쪽: `digest = SHA-256(payload 바이트)` → KMS `Sign`(`MessageType = DIGEST`, `SigningAlgorithm = ECDSA_SHA_256`) → 돌려받은 DER 서명을 base64로 `signature`에 넣는다.
   - 다이제스트로 서명하는 이유: KMS `Sign`의 원문 메시지는 크기 제한이 있어, 파일 목록이 길어지면 넘을 수 있다.
-- 공개 키: INFRA-CENTRAL README "배포 묶음 서명"의 명령으로 받은 PEM을 사내 동기화 작업 설정에 넣는다. 키를 바꾸면 `key_id`로 어느 키인지 안다.
+- 공개 키: venfit-infra-central README "배포 묶음 서명"의 명령으로 받은 PEM을 사내 동기화 작업 설정에 넣는다. 키를 바꾸면 `key_id`로 어느 키인지 안다.
 
 ## 사내 동기화 작업이 확인하는 순서
 
@@ -94,7 +94,7 @@
 
 ## 확인 필요
 
-- **파일 받는 길:** 지금 배포 API는 `manifest.json` 하나만 서명 URL로 준다(INFRA-CENTRAL `lambda/distribution_api/handler.py`). Parquet 파일의 서명 URL을 줄 방법이 필요하다. 안:
+- **파일 받는 길:** 지금 배포 API는 `manifest.json` 하나만 서명 URL로 준다(venfit-infra-central `lambda/distribution_api/handler.py`). Parquet 파일의 서명 URL을 줄 방법이 필요하다. 안:
   - (가) `GET /manifest` 응답에 manifest의 `files[].key`마다 서명 URL을 함께 준다. API가 manifest를 읽어야 하므로 Lambda에 `bundle` 버킷 읽기가 필요하다.
   - (나) `GET /files?key=...`를 더하고, manifest에 있는 키만 허락한다.
 - 미러 테이블 이름과 열(메타데이터 DB v3 중앙 14개 테이블 중 무엇을 배포하는지)
